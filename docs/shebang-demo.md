@@ -1,6 +1,6 @@
 # シバン比較デモの操作・検証手順
 
-[READMEの進捗報告に戻る](../README.md)
+[READMEの進捗報告に戻る](../README.ja.md)
 
 [Discourseの議論（投稿14）](https://discourse.openrobotics.org/t/57111/14) のP2を対象に、Jazzy・Lyrical・Rollingで、未修正版・既存の回避策・試験用パッチを同じノードで比較します。GPUは不要です。以下のホスト側コマンドはリポジトリのルートで実行します。
 
