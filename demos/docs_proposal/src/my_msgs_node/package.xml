@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>my_msgs_node</name>
+  <version>0.1.0</version>
+  <description>Node that imports a Python package installed in the virtual environment.</description>
+  <maintainer email="fumiyaonishi1016@gmail.com">Decwest</maintainer>
+  <license>Apache-2.0</license>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>my_msgs</exec_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>
