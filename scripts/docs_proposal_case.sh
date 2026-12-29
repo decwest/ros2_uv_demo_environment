@@ -5,6 +5,8 @@
 #
 # Usage: docs_proposal_case.sh <procedure> <py|msgs> <install|symlink>
 #   current     the section as it is on docs.ros.org today (baseline)
+#   pythonpath  current, plus adding the venv to PYTHONPATH before running
+#               the node, as proposed in ros2/ros2_documentation#7578
 #   site-packages-only  current, plus --system-site-packages; colcon stays the
 #               system one (shows which change fixes which failure)
 #   virtualenv  proposed virtualenv tab
@@ -53,7 +55,7 @@ esac
 
 # ---- The commands under test. Keep them identical to the documentation. ----
 case $PROCEDURE in
-  current)
+  current|pythonpath)
     VENV=./venv
     run virtualenv -p python3 ./venv
     run source ./venv/bin/activate
@@ -98,6 +100,13 @@ if ! "${BUILD[@]}" > /output/build.log 2>&1; then
   finish BUILD-FAIL "colcon=$colcon_path; $error"
 fi
 
+# Extra command before "ros2 run". Only the pythonpath procedure has one.
+PRE_RUN=true
+if [[ $PROCEDURE == pythonpath ]]; then
+  PRE_RUN="export PYTHONPATH=\"\$PYTHONPATH:\$(\"$venv_dir/bin/python\" -c 'import sysconfig; print(sysconfig.get_paths()[\"purelib\"])')\""
+  printf '$ %s\n' "$PRE_RUN" >> "$COMMANDS"
+fi
+
 packages=(my_package)
 [[ $WORKSPACE == msgs ]] && packages=(my_msgs_node)
 detail="colcon=$colcon_path"
@@ -109,16 +118,16 @@ for package in "${packages[@]}"; do
   # terminal where only the ROS setup files are sourced.
   for shell in activated new; do
     if [[ $shell == activated ]]; then
-      out=$(source install/setup.bash && timeout 60 ros2 run "$package" node 2>&1)
+      out=$(source install/setup.bash && eval "$PRE_RUN" && timeout 60 ros2 run "$package" node 2>&1)
     else
       out=$(env -i HOME="$HOME" PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-        bash -c "source /opt/ros/$ROS_DISTRO/setup.bash && source install/setup.bash && timeout 60 ros2 run $package node" 2>&1)
+        bash -c "source /opt/ros/$ROS_DISTRO/setup.bash && source install/setup.bash && $PRE_RUN && timeout 60 ros2 run $package node" 2>&1)
     fi
     printf '### %s (%s shell)\n%s\n' "$package" "$shell" "$out" >> /output/run.log
     line=$(grep -E '^NODE-OK' <<< "$out" | tail -n 1)
     read -r _ python_path module_path <<< "$line"
-    if [[ -n $line && $python_path == "$venv_dir"/* && $module_path == "$venv_dir"/* ]]; then
-      detail+="; $shell shell: OK"
+    if [[ -n $line && $module_path == "$venv_dir"/* ]]; then
+      detail+="; $shell shell: OK with $python_path"
     else
       status=RUN-FAIL
       detail+="; $shell shell: $(grep -E 'Error' <<< "$out" | tail -n 1)"
