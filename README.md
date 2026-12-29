@@ -111,18 +111,17 @@ Each added option has one purpose.
 
 ### Results
 
-Both procedures passed in all tested conditions on Jazzy, Lyrical and Rolling, while the current commands failed in all of them. The three distributions gave the same results (2026-12-30, uv 0.11.28).
+Both proposed procedures passed in all tested conditions on Jazzy, Lyrical and Rolling. The table also shows the current commands and two partial changes for comparison. The three distributions gave the same results, and so did `colcon build` and `colcon build --symlink-install` (2026-12-30, uv 0.11.28).
 
-| Procedure | Workspace | `colcon build` | `colcon build --symlink-install` |
-| --- | --- | --- | --- |
-| Current section | `ament_python` package only | Fails at run time | Fails at run time |
-| Current section | With a message package | Build fails | Build fails |
-| virtualenv | `ament_python` package only | PASS | PASS |
-| virtualenv | With a message package | PASS | PASS |
-| uv | `ament_python` package only | PASS | PASS |
-| uv | With a message package | PASS | PASS |
+| Procedure | `ament_python` package only | With a message package |
+| --- | --- | --- |
+| Current section | Fails at run time | Build fails |
+| Current section, with the venv added to `PYTHONPATH` ([ros2/ros2_documentation#7578](https://github.com/ros2/ros2_documentation/pull/7578)) | PASS | Build fails |
+| Current section, with `--system-site-packages` | Fails at run time | Fails at run time |
+| virtualenv (proposed) | PASS | PASS |
+| uv (proposed) | PASS | PASS |
 
-PASS means that the build succeeded and that the node ran with the venv's Python and imported `pyserial` from the venv. Each node was started with `ros2 run` twice: in the shell that built the workspace, and in a new shell where the venv was not activated.
+PASS means that the build succeeded and that the node imported `pyserial` from the venv. Each node was started with `ros2 run` twice: in the shell that built the workspace, and in a new shell where the venv was not activated.
 
 ### Reproducing the results
 
@@ -132,7 +131,7 @@ The check can be reproduced with one script, after building the Docker images as
 ./scripts/verify_docs_proposal.sh
 ```
 
-The script runs every row and column of the table in its own new container, for each of the three distributions, and writes a report and the log of each case to `output/docs-proposal/`. The containers need network access, because the procedures install packages from apt and PyPI. The commands under test are in [scripts/docs_proposal_case.sh](scripts/docs_proposal_case.sh), and the test packages are in [demos/docs_proposal](demos/docs_proposal).
+The script runs every cell of the table in its own new container, with and without `--symlink-install`, for each of the three distributions, and writes a report and the log of each case to `output/docs-proposal/`. The containers need network access, because the procedures install packages from apt and PyPI. The commands under test are in [scripts/docs_proposal_case.sh](scripts/docs_proposal_case.sh), and the test packages are in [demos/docs_proposal](demos/docs_proposal).
 
 ## Test environment
 

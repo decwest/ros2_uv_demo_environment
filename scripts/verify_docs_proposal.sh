@@ -2,11 +2,11 @@
 # Check the commands proposed for the "Installing via a virtual environment"
 # section of the ROS 2 documentation.
 #
-# Each combination of procedure (current page, current page plus
-# --system-site-packages, proposed virtualenv tab, proposed uv tab), workspace
-# (Python only, with a message package) and build mode (regular,
-# --symlink-install) runs in its own fresh container with network access,
-# because the procedures install packages from apt and PyPI.
+# Each combination of procedure (current page, current page plus PYTHONPATH,
+# current page plus --system-site-packages, proposed virtualenv tab, proposed
+# uv tab), workspace (Python only, with a message package) and build mode
+# (regular, --symlink-install) runs in its own fresh container with network
+# access, because the procedures install packages from apt and PyPI.
 #
 # Usage: verify_docs_proposal.sh [jazzy] [lyrical] [rolling]   (default: all three)
 #   JOBS=4  number of containers to run in parallel
@@ -44,7 +44,7 @@ run_case() {  # distro procedure workspace mode
 export -f run_case
 
 for distro in "$@"; do
-  for procedure in current site-packages-only virtualenv uv; do
+  for procedure in current pythonpath site-packages-only virtualenv uv; do
     for workspace in py msgs; do
       for mode in install symlink; do
         printf '%s %s %s %s\n' "$distro" "$procedure" "$workspace" "$mode"
@@ -60,7 +60,7 @@ report="$OUTPUT_DIR/report.md"
   printf 'uv: %s\n\n' "$(docker run --rm --entrypoint uv "ros2-uv-demo:$1" --version)"
   for distro in "$@"; do
     printf '## %s\n\n| Procedure | Workspace | colcon build | colcon build --symlink-install |\n| --- | --- | --- | --- |\n' "$distro"
-    for procedure in current site-packages-only virtualenv uv; do
+    for procedure in current pythonpath site-packages-only virtualenv uv; do
       for workspace in py msgs; do
         cells=()
         for mode in install symlink; do
@@ -79,8 +79,7 @@ report="$OUTPUT_DIR/report.md"
 cat "$report"
 printf 'Results: %s\n' "$OUTPUT_DIR"
 
-# The proposed procedures must pass. The other two are baselines and are
-# expected to fail.
+# The proposed procedures must pass. The others are for comparison.
 if awk -F'|' '($3=="virtualenv" || $3=="uv") && $6!="PASS" {bad=1} END {exit !bad}' "$OUTPUT_DIR/results.txt"; then
   printf 'A proposed procedure did not pass.\n' >&2
   exit 1
